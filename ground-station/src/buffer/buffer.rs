@@ -1,7 +1,5 @@
 
-use std::sync::atomic::Ordering;
-use std::sync::atomic::AtomicUsize;
-
+use protocol::telemetry_data::TELEMETRY_DATA_SIZE;
 
 
 // Custom Ring buffer implementtation for storing bytes received from the serial port.
@@ -18,9 +16,10 @@ use std::sync::atomic::AtomicUsize;
 // Going to just focus on the basic structure before thinking about concurrency
 
 pub struct DataRingBuffer {
-    buffer: Vec<Option<u8>>,
+    pub buffer: Vec<Option<u8>>,
     write_index: usize,
     read_index: usize,
+    scanned: usize,
 }
 
 impl DataRingBuffer {
@@ -29,22 +28,65 @@ impl DataRingBuffer {
             buffer: vec![None; size],
             write_index: 0,
             read_index: 0,
+            scanned: 0,
         }
     }
+    
+    fn available(&self) -> usize {
+        let cap = self.buffer.len();
+        if cap == 0 {
+            return 0;
+        }
+        (self.write_index + cap - self.read_index) % cap
+    }
+
 
     pub fn push(&mut self, data: &[u8]) {
-
+        if self.buffer.is_empty() {
+            return;
+        }
         for byte in data {
             self.buffer[self.write_index] = Some(*byte);
             self.write_index = (self.write_index + 1) % self.buffer.len();
             if self.write_index == self.read_index {
                 self.read_index = (self.read_index + 1) % self.buffer.len();
+                self.scanned = 0;
             }
         }
     }
 
-    pub fn pop_frame(&mut self) -> Vec<u8> {
+    pub fn pop_frame(&mut self) -> Option<Vec<u8>> {
+        // Check to see if the distance from read_index to next 0x00 is TELEMETRY_DATA_SIZE
+        let cap = self.buffer.len();
+        if cap == 0 {
+            return None;
+        }
         
+        if self.scanned > self.available() {
+            self.scanned = 0;
+        }
+        
+        loop {
+            while self.scanned < self.available() {
+                if self.buffer[(self.read_index + self.scanned) % cap].unwrap() != 0 {
+                    self.scanned += 1;
+                    continue;
+                }
+                let n = self.scanned;
+                let frame = (n + 1 == TELEMETRY_DATA_SIZE as usize).then(|| {
+                    (0..=n).map(|i| self.buffer[(self.read_index + i) % cap].unwrap()).collect()
+                });
+                self.read_index = (self.read_index + n + 1) % cap;
+                self.scanned = 0;
+                if let Some(f) = frame {
+                    return Some(f);
+                }
+                break; // bad size: rescan from the new read_index
+            }
+            if self.scanned >= self.available() {
+                return None;
+            }
+        }
     }
 
 
@@ -70,31 +112,28 @@ mod tests {
                 protocol::encode(&data).unwrap()
             })
             .collect();
+
         let mut incoming_stream = Vec::new();
         for packet in &encoded_packets {
             incoming_stream.extend_from_slice(packet);
         }
 
         let mut decoded_packets: Vec<protocol::telemetry_data::TelemetryData> = Vec::new();
-        let mut bytes_since_delimiter = 0;
+        let mut offset = 0;
 
-        while !incoming_stream.is_empty() {
-            let chunk_size: usize = rand::random_range(1..=5);
-            let chunk: Vec<u8> = incoming_stream.drain(0..chunk_size.min(incoming_stream.len())).collect();
-            ring_buffer.push(&chunk);
+        while offset < incoming_stream.len() {
+            let chunk_size = (offset % 5 + 1).min(incoming_stream.len() - offset);
+            let chunk = &incoming_stream[offset..offset + chunk_size];
+            ring_buffer.push(chunk);
+            offset += chunk_size;
 
-            if chunk.contains(&0) {
-                let possible_packet = ring_buffer.get(38);
-                assert_eq!(possible_packet.len(), 38);
-                let packet = protocol::decode::<protocol::telemetry_data::TelemetryData>(
-                    possible_packet.as_slice(),
-                )
-                .expect("complete encoded packet should decode");
+            while let Some(frame) = ring_buffer.pop_frame() {
+                let packet = protocol::decode::<protocol::telemetry_data::TelemetryData>(&frame)
+                    .expect("complete encoded packet should decode");
                 decoded_packets.push(packet);
             }
         }
 
-        assert_eq!(bytes_since_delimiter, 0, "input ended with an incomplete packet");
         let decoded_counts: Vec<_> = decoded_packets.iter().map(|packet| packet.count).collect();
         assert_eq!(decoded_counts, [1, 2, 3]);
     }

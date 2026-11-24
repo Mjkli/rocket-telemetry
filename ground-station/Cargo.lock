@@ -245,7 +245,6 @@ dependencies = [
  "log",
  "postcard",
  "protocol",
- "rand",
  "serialport",
  "tokio",
  "websocket_server",
