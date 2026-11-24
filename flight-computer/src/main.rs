@@ -20,12 +20,23 @@ use nalgebra::{Vector3};
 use libm::{atan2, sqrt};
 
 const TIME_RATE: u32 = 150;
+const BMP_CALIBRATION_SAMPLES: usize = 10;
+const REFERENCE_ALTITUDE_MSL: f64 = 26.0; // Launch-site elevation above mean sea level, in meters ( Need to add the size of the rocket when that gets built)
 
 
-fn calculate_altitude(p: f64) -> f64 {
-    let center = p / 1013.25;
+fn calculate_altitude(p: f64, reference_pressure: f64) -> f64 {
+    let center = p / reference_pressure;
     let alt = 44330.77 * (1.0 - (center.powf(0.190263)));
     (alt * 1000.0).round() / 1000.0
+}
+
+fn read_bmp_readings<I2C>(bmp: &mut BMP280<I2C>) -> (f64, f64)
+where
+    I2C: WriteRead,
+{
+    let temperature = bmp.temp();
+    let pressure = bmp.pressure();
+    (pressure, temperature)
 }
 
 fn get_roll_angle(acc_vec: Vector3<f32>) -> f64 {
@@ -172,6 +183,15 @@ fn main() {
         mode: PowerMode::Normal,
     });
 
+    FreeRtos::delay_ms(100);
+    let mut reference_pressure = 0.0;
+    for _ in 0..BMP_CALIBRATION_SAMPLES {
+        let (pressure, _) = read_bmp_readings(&mut bmp);
+        reference_pressure += pressure / 100.0;
+        FreeRtos::delay_ms(TIME_RATE);
+    }
+    reference_pressure /= BMP_CALIBRATION_SAMPLES as f64;
+
     let mut previous = Instant::now();
 
     // Kalman filter state
@@ -221,9 +241,10 @@ fn main() {
         p_pitch = (1.0 - k_pitch) * p_pitch;
 
     
-        let pressure = bmp.pressure() / 100.0;
-        let altitude = calculate_altitude(pressure);
-        let bmp_temp = bmp.temp();
+        let (pressure, bmp_temp) = read_bmp_readings(&mut bmp);
+        let pressure = pressure / 100.0;
+        let altitude =
+            REFERENCE_ALTITUDE_MSL + calculate_altitude(pressure, reference_pressure);
 
 
         // Log the data
@@ -248,6 +269,24 @@ fn main() {
             log::error!("UART TX FIFO did not drain in time: {:?}", e);
         }
 
+        log::info!("Sensor Data :: {:?}", sensor_data);
+
+
         FreeRtos::delay_ms(TIME_RATE);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::calculate_altitude;
+
+    #[test]
+    fn altitude_is_zero_at_calibrated_pressure() {
+        assert_eq!(calculate_altitude(1018.6, 1018.6), 0.0);
+    }
+
+    #[test]
+    fn pressure_drop_reports_positive_altitude() {
+        assert!(calculate_altitude(1000.0, 1018.6) > 0.0);
     }
 }

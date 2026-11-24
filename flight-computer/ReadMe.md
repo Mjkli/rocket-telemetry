@@ -22,7 +22,7 @@ The I2C bus runs at 400 kHz and is shared by:
 - MPU6050 accelerometer and gyroscope
 - BMP280 temperature and pressure sensor
 
-The BMP280 is configured with 8x oversampling for temperature and pressure. The MPU6050 is calibrated at startup and then used for both gyro propagation and accelerometer correction.
+The BMP280 is configured with 8x oversampling for temperature and pressure. After the BMP280 has settled, the firmware averages ten pressure readings to establish a local ground-altitude reference. Set `REFERENCE_ALTITUDE_MSL` in `src/main.rs` to the launch site's elevation above mean sea level in meters; the reported altitude is this offset plus the pressure-derived change from the launch point. The MPU6050 is calibrated at startup and then used for both gyro propagation and accelerometer correction.
 
 ## Implemented Functionality
 
@@ -32,7 +32,7 @@ The BMP280 is configured with 8x oversampling for temperature and pressure. The 
 - Shared I2C bus initialization via `shared-bus`
 - MPU6050 accelerometer and gyroscope reads
 - BMP280 pressure and temperature reads
-- Pressure-to-altitude conversion using the standard atmospheric approximation
+- Pressure-derived altitude adjusted by the configured launch-site elevation and startup pressure baseline
 
 ### Orientation estimation
 

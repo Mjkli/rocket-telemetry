@@ -17,7 +17,7 @@ pub fn buf_reader<T>(serial_port: &str, main_tx: Sender<T>) -> Result<()> {
         .open()?;
 
 
-    let mut inbound = [0u8; 39];
+    let mut inbound = [0u8; 256];
     let mut buffer = DataRingBuffer::new(256);
 
     loop {
@@ -26,7 +26,9 @@ pub fn buf_reader<T>(serial_port: &str, main_tx: Sender<T>) -> Result<()> {
                 buffer.push(&inbound[..n]);
                 while let Some(frame) = buffer.pop_frame() {
                     match decode::<TelemetryData>(&frame) {
-                        Ok(packet) => println!("Packet :: {:?}", packet),
+                        Ok(packet) => {
+                            println!("Packet :: {:?}", packet);
+                        },
                         Err(e) => eprintln!("Error decoding packet: {e:?}")
                     }
                 }
