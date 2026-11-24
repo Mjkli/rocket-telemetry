@@ -269,7 +269,7 @@ fn main() {
             log::error!("UART TX FIFO did not drain in time: {:?}", e);
         }
 
-        log::info!("Sensor Data :: {:?}", sensor_data);
+        // log::info!("Sensor Data :: {:?}", sensor_data);
 
 
         FreeRtos::delay_ms(TIME_RATE);
