@@ -125,3 +125,6 @@ Need to fix how I want to parse the packet out of the ring buffer. Since the "ge
 packet, then we would miss pacekts because we push the read in the middle of the packet if we are checking. Simplifying the buffer for making parsing packets.
 Ring buffer is working now, and I am able to get packets from it. Although there is still an issue,
 of the reader getting out of sync. I just need to figure out how to keep it in sync so that i can parse the packets appropriately.
+
+# 11-15-2026
+Okay Finally got the ring buffer to the point where I want it. The ground-station now can intercept u8s and now parse out proper frames.

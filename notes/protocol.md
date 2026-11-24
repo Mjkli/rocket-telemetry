@@ -18,4 +18,7 @@ Okay counter added to packet to be used when decoding.
 This is useful to detect packet drop-out / packet misordering
 
 # 10-10-2026
-Working on parsing the stream. I realized i need a way to detect the beginning and end of the packet. SO i need to add a header / footer key u8s. 
+Working on parsing the stream. I realized i need a way to detect the beginning and end of the packet. SO i need to add a header / footer key u8s.
+
+# 11-23-2026
+Had to update the telemetry protocol to keep the encoded length size fixed. So that the ring buffer can parse the correct length.
