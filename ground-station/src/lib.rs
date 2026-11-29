@@ -16,7 +16,7 @@ pub async fn ground_station() -> Result<()> {
     
     let main_stream_tx_clone = main_stream_tx.clone();
     let buffer_thread: JoinHandle<()> = tokio::task::spawn_blocking(move || {
-        if let Err(error) = buf_reader("/dev/serial0", main_stream_tx_clone) {
+        if let Err(error) = buf_reader::<OutboundData>("/dev/serial0", main_stream_tx_clone) {
             eprintln!("Serial reader failed: {error:#}");
         }
     });
@@ -51,7 +51,8 @@ pub async fn ground_station() -> Result<()> {
 async fn stream_broadcast(mut stream_ws: WebsocketServer, mut stream_rx: tokio::sync::mpsc::Receiver<OutboundData>) -> Result<()> {
 
     while let Some(packet) = stream_rx.recv().await {
-        if let Err(e)  = stream_ws.broadcast(packet).await {
+        println!("In broadcast sending:: {:?}", packet);
+        if let Err(e) = stream_ws.broadcast(packet).await {
             println!("Error sending to broadcast fn :: {:?}", e);
         }
     }

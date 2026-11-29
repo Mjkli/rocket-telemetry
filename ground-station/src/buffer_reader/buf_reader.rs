@@ -1,13 +1,15 @@
-use anyhow::Result;
-use serialport::SerialPort;
-use crate::buffer::buffer::DataRingBuffer;
-use tokio::sync::mpsc::Sender;
-use protocol::decode;
-use protocol::telemetry_data::{TelemetryData};
 use log::error;
+use anyhow::Result;
+use protocol::decode;
+use serialport::SerialPort;
+use tokio::sync::mpsc::Sender;
+use websocket_server::{OutboundData};
+use protocol::telemetry_data::{TelemetryData};
+use serde_json;
 
+use crate::buffer::buffer::DataRingBuffer;
 
-pub fn buf_reader<T>(serial_port: &str, main_tx: Sender<T>) -> Result<()> {
+pub fn buf_reader<OutBoundData>(serial_port: &str, main_tx: Sender<OutboundData>) -> Result<()> {
     let mut port = serialport::new(serial_port, 9600)
         .data_bits(serialport::DataBits::Eight)
         .parity(serialport::Parity::None)
@@ -28,7 +30,10 @@ pub fn buf_reader<T>(serial_port: &str, main_tx: Sender<T>) -> Result<()> {
                     while let Some(frame) = buffer.pop_frame() {
                         match decode::<TelemetryData>(&frame) {
                             Ok(packet) => {
-                                println!("Packet :: {:?}", packet);
+                                let out: OutboundData = OutboundData::Text(
+                                    serde_json::to_string(&packet)?
+                                );
+                                main_tx.blocking_send(out);
                             },
                             Err(e) => eprintln!("Error decoding packet: {e:?}")
                         }
