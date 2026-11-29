@@ -15,6 +15,12 @@ use protocol::telemetry_data::TELEMETRY_DATA_SIZE;
 
 // Going to just focus on the basic structure before thinking about concurrency
 
+/*
+    buffer: Main data buffer to store u8s
+    write_index: index to write the next incoming u8
+    read_index: index to read from next when looking for a frame
+    scanned: 
+*/
 pub struct DataRingBuffer {
     pub buffer: Vec<Option<u8>>,
     write_index: usize,
@@ -32,6 +38,7 @@ impl DataRingBuffer {
         }
     }
     
+    // function to find the distance between the read_index and write_index.
     fn available(&self) -> usize {
         let cap = self.buffer.len();
         if cap == 0 {

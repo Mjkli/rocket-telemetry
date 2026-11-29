@@ -193,6 +193,7 @@ fn main() {
     reference_pressure /= BMP_CALIBRATION_SAMPLES as f64;
 
     let mut previous = Instant::now();
+    let start = Instant::now();
 
     // Kalman filter state
     let mut roll_angle = 0.0f64;
@@ -255,11 +256,13 @@ fn main() {
             temperature: bmp_temp,
             flight_state: FlightState::Preflight, // Staying in Preflight for now, will implement state machine later
             count: packet_count,
+            time: start.elapsed().as_millis(),
         };
 
         let encoded_data = protocol::encode(&sensor_data).unwrap();
         packet_count += 1;
 
+        log::info!("Size :: {}", encoded_data.len());
 
         if let Err(e) = uart.write_all(&encoded_data) {
             log::error!("UART write failed: {:?}", e);

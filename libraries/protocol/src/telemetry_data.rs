@@ -1,7 +1,6 @@
 use serde::{Serialize, Deserialize};
 
-
-pub const TELEMETRY_DATA_SIZE: i32 = 39;
+pub const TELEMETRY_DATA_SIZE: i32 = 42;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct TelemetryData {
@@ -12,6 +11,7 @@ pub struct TelemetryData {
     pub flight_state: FlightState,
     #[serde(with = "postcard::fixint::le")]
     pub count: u16,
+    pub time: u128,
 }
 
 #[derive(Serialize, Deserialize, Debug)]

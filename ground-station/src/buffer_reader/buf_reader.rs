@@ -17,19 +17,21 @@ pub fn buf_reader<T>(serial_port: &str, main_tx: Sender<T>) -> Result<()> {
         .open()?;
 
 
-    let mut inbound = [0u8; 256];
+    let mut inbound = [0u8; 12];
     let mut buffer = DataRingBuffer::new(256);
 
     loop {
         match port.read(&mut inbound) {
             Ok(n) => {
                 buffer.push(&inbound[..n]);
-                while let Some(frame) = buffer.pop_frame() {
-                    match decode::<TelemetryData>(&frame) {
-                        Ok(packet) => {
-                            println!("Packet :: {:?}", packet);
-                        },
-                        Err(e) => eprintln!("Error decoding packet: {e:?}")
+                if inbound[..n].contains(&0) {
+                    while let Some(frame) = buffer.pop_frame() {
+                        match decode::<TelemetryData>(&frame) {
+                            Ok(packet) => {
+                                println!("Packet :: {:?}", packet);
+                            },
+                            Err(e) => eprintln!("Error decoding packet: {e:?}")
+                        }
                     }
                 }
             }
