@@ -128,3 +128,7 @@ of the reader getting out of sync. I just need to figure out how to keep it in s
 
 # 11-15-2026
 Okay Finally got the ring buffer to the point where I want it. The ground-station now can intercept u8s and now parse out proper frames.
+
+# 11-29-2026
+Okay Happy with this setup now. I added timestamp so that i can key off that when I plan to add graphs. I decided to add the timestamp in the packet because
+I want to see the data on the rocket rather then track the time I receive it. I can add that later but want to keep these metrics for now
