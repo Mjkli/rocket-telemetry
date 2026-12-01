@@ -1,17 +1,21 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
 import "./App.css";
-import webSocket from "../../websocket/src/App.tsx";
+import websocket from "../../websocket/src/App.ts";
+import React from "react";
 
+const connections = {
+  message: websocket("192.168.0.118:8080"),
+  stream: websocket("192.168.0.118:8081"),
+};
 
 function App() {
-  let ws: WebSocket = webSocket("192.168.0.118:8081");
+  const [isConnected, setIsConnected] = React.useState(
+    connections.stream.readyState === WebSocket.OPEN,
+  );
+  connections.stream.onopen = () => setIsConnected(true);
+  connections.stream.onclose = () => setIsConnected(false);
 
   return (
-    <>
-      <div>
-      </div>
-    </>
+    <div>{isConnected ? "Connected" : "Disconnected"}</div>
   );
 }
 

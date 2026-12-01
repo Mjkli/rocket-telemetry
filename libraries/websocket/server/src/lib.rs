@@ -8,7 +8,7 @@ use tokio::net::{TcpListener, TcpStream};
 use std::sync::atomic::Ordering;
 use protocol::telemetry_data::TelemetryData;
 use tokio_tungstenite::tungstenite::Message;
-use futures_util::StreamExt;
+use futures_util::{SinkExt, StreamExt};
 use log::error;
 
 
@@ -147,11 +147,10 @@ async fn websocket_lifetime(
                         
                     },
                     Some(WSCommand::BroadCast(data)) => {
-                        println!("Broadcasting :: {:?}", data);
                         let client_txs = {
-                        let clients = client_channels
-                            .lock()
-                            .map_err(|_| anyhow::anyhow!("Failed to lock mutex"))?;
+                            let clients = client_channels
+                                .lock()
+                                .map_err(|_| anyhow::anyhow!("Failed to lock mutex"))?;
 
                             clients.values().cloned().collect::<Vec<_>>()
                         };
@@ -196,7 +195,16 @@ async fn handle_client(
         tokio::select! {
             // handle outbound data to client
             out = client_rx.recv() => {
-
+                match out {
+                    Some(OutboundData::Text(text)) => {
+                        println!("Sending to client {:?}: {}", client_id, text);
+                        ws.send(Message::Text(text.into())).await?;
+                    }
+                    Some(OutboundData::Binary(data)) => {
+                        ws.send(Message::Binary(data.into())).await?;
+                    }
+                    None => break,
+                }
             }
 
             //inbound data from client
