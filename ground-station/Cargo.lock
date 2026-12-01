@@ -245,6 +245,7 @@ dependencies = [
  "log",
  "postcard",
  "protocol",
+ "serde",
  "serde_json",
  "serialport",
  "tokio",

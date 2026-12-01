@@ -1,5 +1,6 @@
 pub mod buffer_reader;
 pub mod buffer;
+pub mod interface;
 
 use anyhow::Result;
 use crate::buffer_reader::buf_reader::buf_reader;
@@ -50,9 +51,8 @@ pub async fn ground_station() -> Result<()> {
 
 async fn stream_broadcast(mut stream_ws: WebsocketServer, mut stream_rx: tokio::sync::mpsc::Receiver<OutboundData>) -> Result<()> {
 
-    while let Some(packet) = stream_rx.recv().await {
-        println!("In broadcast sending:: {:?}", packet);
-        if let Err(e) = stream_ws.broadcast(packet).await {
+    while let Some(telemetry) = stream_rx.recv().await {
+        if let Err(e) = stream_ws.broadcast(telemetry).await {
             println!("Error sending to broadcast fn :: {:?}", e);
         }
     }

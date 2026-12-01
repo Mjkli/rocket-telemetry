@@ -6,6 +6,7 @@ use tokio::sync::mpsc::Sender;
 use websocket_server::{OutboundData};
 use protocol::telemetry_data::{TelemetryData};
 use serde_json;
+use crate::interface::outbound::OutboundMessages;
 
 use crate::buffer::buffer::DataRingBuffer;
 
@@ -31,7 +32,7 @@ pub fn buf_reader<OutBoundData>(serial_port: &str, main_tx: Sender<OutboundData>
                         match decode::<TelemetryData>(&frame) {
                             Ok(packet) => {
                                 let out: OutboundData = OutboundData::Text(
-                                    serde_json::to_string(&packet)?
+                                    serde_json::to_string(&OutboundMessages::Telemetry(packet))?
                                 );
                                 main_tx.blocking_send(out);
                             },

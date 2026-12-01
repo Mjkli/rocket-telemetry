@@ -131,4 +131,16 @@ Okay Finally got the ring buffer to the point where I want it. The ground-statio
 
 # 11-29-2026
 Okay Happy with this setup now. I added timestamp so that i can key off that when I plan to add graphs. I decided to add the timestamp in the packet because
-I want to see the data on the rocket rather then track the time I receive it. I can add that later but want to keep these metrics for now
+I want to see the data on the rocket rather then track the time I receive it. I can add that later but want to keep these metrics for now.
+Now that the main data aquisition is ready now. I want to focus on the websocket portion and getting it to the FE. Implementing Outbound message type,
+So that we can establish types in the TS / Rust.
+
+# 11-30-2026
+Okay starting to build an enum of acceptable inbound / outbound messages.
+When I serialize the outbound messages. I am going to use this format:
+{
+    _type: (message),
+    fields: {}
+}
+
+This will allow the FE to parse the incoming Json blob to a typed struct to use.
