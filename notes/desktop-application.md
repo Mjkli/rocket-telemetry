@@ -8,3 +8,7 @@ Then I can start working on graphics.
 Updated the Frontend websocket / App code so that we can stand up multiple websocket clients.
 Now that frontend code can connect to the ground station and receive telemetry data!
 Now I can start building the Frontend code!
+
+# 12-1-2026
+Updating the websocket server to intake a handler map. A string to function map that can be called so that the websocket server can run a function when a message is received.
+Also adding an onConnect function. So when the websocket connects to a server it can run a function.
