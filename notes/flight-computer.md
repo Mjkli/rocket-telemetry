@@ -65,3 +65,7 @@ Powershell Admin:
     usbipd attach --wsl --busid 1-1
 WSL:
     lsusb
+
+# 12-04-2026
+Now that I have the basic fligth computer code done and its working. I wanted to start creating my own PCB of it so that it is smaller and lightweight.
+I think this would be pretty cool because I can start learning how the hardware portion works. I added the schematics / PCB layouts in the hardware dir of the flight computer.
