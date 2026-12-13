@@ -74,3 +74,4 @@ I think this would be pretty cool because I can start learning how the hardware 
 Want to create my own custom PCB for this flight computer. Never have done that before so trying to et a basic PCB design setup with just an MCU and an led.
 Blinking light example. After im confident that will work. Will add the 6050 an 280. The Lora module will be interesting. Since that is complicated itself.
 I may just have to have that as a daughter board. We will see for now
+found a perfect intro youtube video for piecing everything together: https://www.youtube.com/watch?v=gJNfVbFvQmQ
